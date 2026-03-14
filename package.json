@@ -1,0 +1,17 @@
+{
+  "name": "weatherforecast",
+  "version": "1.0.0",
+  "description": "Google Apps Script Projekt mit TypeScript + tsc",
+  "private": true,
+  "scripts": {
+    "build": "tsc && cp src/appsscript.json dist/appsscript.json",
+    "push": "npm run build && clasp push",
+    "pull": "clasp pull",
+    "open": "clasp open-script",
+    "logs": "clasp logs"
+  },
+  "devDependencies": {
+    "@types/google-apps-script": "^2.0.8",
+    "typescript": "^5.9.3"
+  }
+}

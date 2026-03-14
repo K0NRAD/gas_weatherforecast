@@ -1,0 +1,14 @@
+# Abhängigkeiten
+node_modules/
+
+# Build-Output – wird von tsc generiert, nicht ins Repository
+dist/
+
+# Clasp Credentials – NIEMALS committen, enthält OAuth-Tokens!
+.clasprc.json
+
+# macOS
+.DS_Store
+
+# VS Code
+.vscode/settings.json

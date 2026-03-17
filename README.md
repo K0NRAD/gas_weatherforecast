@@ -19,7 +19,7 @@ clasp login
 # 4. GAS-Projekt mit dem Sheet verknüpfen
 #    Legt .clasp.json mit echter scriptId an
 clasp create --title "weatherforecast" --type sheets \
-  --parentId <SPREADSHEET_ID> --rootDir dist
+  --parentId 1mjuhwIIKGxgQ9vc2mDppycEMM5-6jxXo-lomCqmjMg0 --rootDir dist
 
 # 5. Ersten Push ausführen
 npm run push

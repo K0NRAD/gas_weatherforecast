@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<head>
+    <base target="_top">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Google Sans", Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            background: #f8f9fa;
+            color: #202124;
+            padding: 12px;
+        }
+
+        h2 {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #1a73e8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 0;
+            color: #80868b;
+        }
+
+        .error {
+            background: #fceae6;
+            color: #d93035;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .city-name {
+            font-weight: 400;
+            font-size: 14px;
+        }
+
+        .utc-offset {
+            font-size: 11px;
+            color: #80868b;
+        }
+
+        .utc-time {
+            font-size: 14px;
+            color: #80868b;
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center ;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .weather-icon {
+            width: 50px;
+            height: 50px;
+        }
+
+        .temp-block .temp {
+            font-size: 28px;
+            font-weight: 300;
+            line-height: 1;
+        }
+
+        .temp-block .description {
+            font-size: 12px;
+            color: #5f6368;
+            text-transform: capitalize;
+            margin-top: 2px;
+        }
+
+        .temp-range {
+            font-size: 12px;
+            color: #5f6368;
+            margin-top: 2px;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 12px;
+            border-top: 1px solid #e8eaed;
+            padding-top: 8px;
+            margin-top: 4px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+        }
+
+        .detail-label {
+            color: #80868b;
+        }
+
+        .detail-value {
+            font-weight: 500;
+        }
+
+        .footer {
+            font-size: 12px;
+            color: #80868b;
+            text-align: center;
+            margin-top: 12px;
+        }
+
+        button {
+            width: 100%;
+            padding: 8px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        button:hover {
+            background: #2557b0;
+        }
+
+        button:active {
+            background: #0d47a1;
+        }
+
+        button:disabled {
+            background: #dadce0;
+            color: #80868b;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>🌤️ Wetter-Übersicht</h2>
+    <button type="button" id="refreshBtn" onclick="loadWeather()">🔄 Aktualisieren</button>
+    <div id="content">
+        <div class="loading">Lade Wetterdaten...</div>
+    </div>
+    <div id="footer" class="footer"></div>
+    
+    <script>
+        function formatLocalTime(utcTime, offsetSeconds) {
+            const localDate = new Date((utcTime + offsetSeconds) * 1000);
+            const hours = localDate.getUTCHours().toString().padStart(2, '0');
+            const minutes = localDate.getUTCMinutes().toString().padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
+        function showError(error) {
+            document.getElementById("content").innerHTML =
+                `<div class="error">Fehler: ${error.message}</div>`;
+            resetButton();
+        }
+
+        function resetButton() {
+            const btn = document.getElementById("refreshBtn");
+            btn.disabled = false;
+            btn.textContent = "🔄 Aktualisieren";
+        }
+
+        function loadWeather() {
+            const btn = document.getElementById("refreshBtn");
+            btn.disabled = true;
+            btn.textContent = "⏳ Lädt...";
+
+            document.getElementById("content").innerHTML =
+                '<div class="loading">Lade Wetterdaten...</div>';
+
+            google.script.run
+                .withSuccessHandler(renderWeather)
+                .withFailureHandler(showError)
+                .fetchAllCities();
+        }
+
+        function renderDetails(d) {
+            const details = [
+                {label: "Gefühlt",      value: `${d.feelsLike} °C`  },
+                {label: "Luftfeuchte",  value: `${d.humidity} %`    },
+                {label: "Luftdruck",    value: `${d.pressure} hPa`  },
+                {label: "Wind",         value: `${d.windSpeed} km/h`},
+            ];
+            
+            return details.map(item => `
+                <div class="detail-item">
+                    <span class="detail-label">${item.label}</span>
+                    <span class="derail-value">${item.value}</span>
+                </div>
+            `).join("");
+        }
+
+        function renderWeather(data) {
+            const content = document.getElementById("content");
+
+            if (!data || data.length === 0) {
+                content.innerHTML = '<div class="error">Keine Daten verfügbar.</div>';
+                resetButton();
+                return;
+            }
+            
+            content.innerHTML = data.map(d => `
+                <div class="card">
+                    <div class="card-header">
+                        <span class="city-name">${d.city}</span>
+                        <span class="utc-offset">UTC+${d.utcTimeOffset / 3600}</span>
+                        <span class="local-time">${formatLocalTime(d.utcTime, d.utcTimeOffset)}</span>
+                    </div>
+
+                    <div class="weather-main">
+                        <img class="weather-icon"
+                            src="${d.iconUrl}"
+                            alt="${d.description}"
+                            title="${d.description}">
+                        <div class="temp-block">
+                            <div class="temp">${d.temperature}°C</div>
+                            <div class="description">${d.description}</div>
+                            <div class="temp-range">
+                            ↓ ${d.temperatureMin}° &nbsp; ↑ ${d.temperatureMax}°
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="details">
+                        ${renderDetails(d)}
+                    </div>
+                </div>
+            `).join("");
+
+            document.getElementById("footer").textContent =
+                `Zuletzt abgerufen: ${data[0].fetchedAt}`;
+
+            resetButton();
+        }
+
+        window.onload = loadWeather;
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+
+<head>
+    <base target="_top">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Google Sans", Arial, sans-serif;
+            font-size: 14px;
+            color: #202124;
+            padding: 16px;
+            width: 340px;
+        }
+
+        h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #1a73e8;
+        }
+
+        #cityList {
+            list-style: none;
+            margin-bottom: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e8eaed;
+            border-radius: 6px;
+        }
+
+        #cityList li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        .city-name {
+            font-size: 14px;
+        }
+
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #d93025;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 4px;
+            line-height: 1;
+            width: auto;
+            margin: 0;
+        }
+
+        .delete-btn:hover {
+            color: #a50e0e;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 7px 10px;
+            border: 1px solid #dadc0e;
+            border-radius: 4px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #1a73e8;
+        }
+
+        .add-btn {
+            padding: 7px 14px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+            width: auto;
+            margin: 0;
+        }
+
+        .add-btn:hover {
+            background: #1557b0;
+        }
+
+        .add-btn:disabled {
+            background: #dadce0;
+            color: #80868b;
+            cursor: not-allowed;
+        }
+
+        /* Aktionsbuttons */
+        .actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .btn-secondary {
+            padding: 7px 14px;
+            background: white;
+            color: #1a73e8;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            width: auto;
+            margin: 0;
+        }
+
+        .btn-primary {
+            padding: 7px 14px;
+            background: #1a73e8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            width: auto;
+            margin: 0;
+        }
+
+        .btn-primary:hover {
+            background: #1557b0;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9fa;
+        }
+
+        .error {
+            color: #d93025;
+            font-size: 12px;
+            margin-bottom: 8px;
+            min-height: 16px;
+        }
+
+        .empty {
+            padding: 16px;
+            text-align: center;
+            color: #80868b;
+        }
+    </style>
+</head>
+
+<body>
+    <h3>🏙️ Städte verwalten</h3>
+
+    <div class=" error" id="error">
+    </div>
+
+    <ul id="cityList">
+        <li class="empty">Lade Städte...</li>
+    </ul>
+
+    <div class="input-row">
+        <input type="text" id="cityInput" placeholder="Stadt hinzufügen..." onkeydown="handleKeydown(event)">
+        <button class="add-btn" onclick="addCity()">+ Hinzufügen</button>
+    </div>
+
+    <div class="actions">
+        <button class="btn-secondary" onclick="closeDialog()">Abbrechen</button>
+        <button class="btn-primary" onclick="saveAndCloseDialog()">💾 Speichern</button>
+    </div>
+
+    <script>
+        let cities = [];
+
+        window.onload = function () {
+            google.script.run
+                .withSuccessHandler(function (data) {
+                    cities = data;
+                    renderList();
+                })
+                .withFailureHandler(showError)
+                .getCities();
+        };
+
+        function renderList() {
+            const list = document.getElementById("cityList");
+            if (cities.length === 0) {
+                list.innerHTML = `<li class="empty">Keine Städte vorhanden.</li>`;
+                return;
+            }
+            list.innerHTML = cities.map((city, index) => `
+                <li>
+                    <span class="city-name">${city}</span>
+                    <button class="delete-btn" onclick="deleteCity(${index})" titel="Entfernen">x</button>
+                </li>    
+            `).join()
+        }
+
+        function addCity() {
+            const input = document.getElementById("cityInput");
+            const city = input.value.trim();
+
+            if (!city) {
+                return;
+            }
+
+            cities.push(city);
+            input.value = "";
+            clearError();
+            renderList()
+        }
+
+        function deleteCity(index) {
+            cities.splice(index, 1);
+            renderList();
+        }
+
+        function handleKeydown(event) {
+            if (event.key === "Enter") {
+                addCity();
+            }
+        }
+
+        function closeDialog() {
+            google.script.host.close();
+        }
+
+        function saveAndCloseDialog() {
+            if (cities.length === 0) {
+                showError("Mindestens eine Stadt erforderlich");
+                return;
+            }
+            google.script.run
+                .withSuccessHandler(function () {
+                    google.script.run.close();
+                })
+                .withFailtureHandler(showError)
+                .saveCities(cities);
+        }
+
+        function showError(error) {
+            document.getElementById("error").textContent =
+                typeof error === "string" ? error : error.message;
+        }
+
+        function clearError() {
+            document.getElementById("error").textContent = "";
+        }
+    </script>
+</body>
+
+</html>
